@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#667eea" id="theme-color">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Activity Tracker Pro ✨</title>
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  
+  <!-- Excel Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Theme Toggle Button -->
+<button onclick="toggleTheme()" class="theme-toggle" id="themeToggle" title="Toggle theme">
+  <i class="fas fa-moon"></i>
+</button>
+
+<!-- Login Section -->
+<div id="loginSection" class="login-container">
+  <div class="login-box">
+    <div class="logo">
+      <i class="fas fa-tasks"></i>
+      <h2>Activity Tracker</h2>
+    </div>
+    
+    <div id="loginForm" class="auth-form active">
+      <div class="form-group">
+        <i class="fas fa-user"></i>
+        <input type="text" id="loginUsername" placeholder="Username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password">
+        <i class="fas fa-eye toggle-password" onclick="togglePassword('loginPassword', this)"></i>
+      </div>
+      <button onclick="login()" class="btn-primary">
+        <i class="fas fa-sign-in-alt"></i> Login
+      </button>
+      <button onclick="showRegister()" class="btn-secondary">
+        <i class="fas fa-user-plus"></i> Create Account
+      </button>
+    </div>
+
+    <div id="registerForm" class="auth-form">
+      <div class="form-group">
+        <i class="fas fa-user"></i>
+        <input type="text" id="regUsername" placeholder="Username" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="regPassword" placeholder="Password" autocomplete="new-password">
+        <i class="fas fa-eye toggle-password" onclick="togglePassword('regPassword', this)"></i>
+      </div>
+      <div class="form-group">
+        <i class="fas fa-lock"></i>
+        <input type="password" id="regConfirmPassword" placeholder="Confirm Password" autocomplete="new-password">
+        <i class="fas fa-eye toggle-password" onclick="togglePassword('regConfirmPassword', this)"></i>
+      </div>
+      <div id="passwordStrength" class="password-strength"></div>
+      <button onclick="register()" class="btn-primary">
+        <i class="fas fa-user-check"></i> Register
+      </button>
+      <button onclick="showLogin()" class="btn-secondary">
+        <i class="fas fa-arrow-left"></i> Back
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp" style="display:none;">
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <i class="fas fa-tasks logo-icon"></i>
+      <h2>Activity Tracker</h2>
+    </div>
+    <div class="user-info">
+      <div class="user-badge">
+        <i class="fas fa-user-circle"></i>
+        <span id="welcomeUser"></span>
+      </div>
+      <button onclick="logout()" class="logout-btn" title="Logout">
+        <i class="fas fa-sign-out-alt"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Dashboard Cards -->
+  <div class="dashboard">
+    <div class="card" onclick="applyFilter('all')" data-filter="all">
+      <i class="fas fa-tasks"></i>
+      <div class="card-info">
+        <span>Total</span>
+        <h3 id="total">0</h3>
+      </div>
+    </div>
+    <div class="card" onclick="applyFilter('completed')" data-filter="completed">
+      <i class="fas fa-check-circle"></i>
+      <div class="card-info">
+        <span>Done</span>
+        <h3 id="completed">0</h3>
+      </div>
+    </div>
+    <div class="card" onclick="applyFilter('pending')" data-filter="pending">
+      <i class="fas fa-clock"></i>
+      <div class="card-info">
+        <span>Pending</span>
+        <h3 id="pending">0</h3>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Activity Form -->
+  <div class="box add-activity-box">
+    <h3><i class="fas fa-plus-circle"></i> Add Activity</h3>
+    <div class="input-group">
+      <div class="input-field">
+        <i class="fas fa-calendar"></i>
+        <input type="date" id="date" class="date-input">
+      </div>
+      <div class="input-field">
+        <i class="fas fa-clock"></i>
+        <input type="time" id="time" class="time-input">
+      </div>
+      <div class="input-field activity-field">
+        <i class="fas fa-pencil-alt"></i>
+        <input type="text" id="activity" placeholder="What to do?" maxlength="100">
+      </div>
+      <div class="button-group">
+        <button onclick="addActivity()" class="btn-primary" id="addBtn" title="Add">
+          <i class="fas fa-plus"></i> Add
+        </button>
+        <button onclick="cancelEdit()" id="cancelBtn" class="btn-cancel" style="display:none" title="Cancel">
+          <i class="fas fa-times"></i> Cancel
+        </button>
+        <button onclick="downloadExcel()" class="btn-excel" title="Download Excel">
+          <i class="fas fa-file-excel"></i> Export
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="box filters-box">
+    <div class="search-box">
+      <i class="fas fa-search"></i>
+      <input type="search" placeholder="Search activities..." onkeyup="searchActivity(this.value)" id="searchInput">
+    </div>
+    
+    <div class="filter-group">
+      <select onchange="applyFilter(this.value)" class="filter-select" id="filterSelect">
+        <option value="all">All Activities</option>
+        <option value="today">Today</option>
+        <option value="upcoming">Upcoming</option>
+        <option value="completed">Completed</option>
+        <option value="pending">Pending</option>
+        <option value="overdue">Overdue</option>
+      </select>
+
+      <select onchange="filterMonth(this.value)" class="filter-select" id="monthSelect">
+        <option value="">All Months</option>
+        <option value="01">January</option>
+        <option value="02">February</option>
+        <option value="03">March</option>
+        <option value="04">April</option>
+        <option value="05">May</option>
+        <option value="06">June</option>
+        <option value="07">July</option>
+        <option value="08">August</option>
+        <option value="09">September</option>
+        <option value="10">October</option>
+        <option value="11">November</option>
+        <option value="12">December</option>
+      </select>
+
+      <select onchange="filterYear(this.value)" class="filter-select" id="yearSelect">
+        <option value="">All Years</option>
+      </select>
+
+      <button onclick="clearFilters()" class="btn-clear" title="Clear filters">
+        <i class="fas fa-undo"></i> Clear
+      </button>
+    </div>
+  </div>
+
+  <!-- Activities Table -->
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Time</th>
+          <th>Activity</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <tr>
+          <td colspan="5">
+            <div class="empty-state">
+              <i class="fas fa-clipboard-list"></i>
+              <h3>No activities yet</h3>
+              <p>Add your first activity to get started!</p>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- Confirmation Modal -->
+<div id="confirmModal" class="modal">
+  <div class="modal-content">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Confirm</h3>
+    <p id="confirmMessage"></p>
+    <div class="modal-actions">
+      <button onclick="confirmAction()" class="btn-danger">Yes</button>
+      <button onclick="closeModal()" class="btn-secondary">No</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading Spinner -->
+<div id="loadingSpinner" style="display: none;" class="spinner-overlay">
+  <div class="spinner"></div>
+</div>
+
+<!-- Custom JavaScript -->
+<script src="script.js"></script>
+</body>
+</html>
